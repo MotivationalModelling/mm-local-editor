@@ -2,7 +2,7 @@ import {useState, useEffect, useId} from "react";
 import FormControl from "react-bootstrap/FormControl";
 import {getGeometryToFitLabel, scaleGeometryAroundCentre} from "./GraphFontFit";
 import {FONT_SIZE_LIMITS, isWhoCell} from "./GraphLabelUtils";
-import {CellEditorHandler} from "@maxgraph/core";
+import {CellEditorHandler, type Geometry} from "@maxgraph/core";
 import {useGraph} from "../context/GraphContext";
 
 const ScaleTextButton = () => {
@@ -47,12 +47,16 @@ const ScaleTextButton = () => {
 
         const cells = graph.getSelectionCells();
         // Measure before changing the model, then apply one undoable operation.
-        const resizedCells = cells.map(cell => {
+        const resizedCells = cells.map((cell) => {
             const oldFontSize = graph.getCellStyle(cell).fontSize ?? 12;
             const geometry = cell.getGeometry();
-            return {cell, geometry: isWhoCell(cell) && geometry
-                ? scaleGeometryAroundCentre(geometry, newFontSize / oldFontSize)
-                : newFontSize > oldFontSize ? getGeometryToFitLabel(graph, cell, newFontSize) : null};
+            let resizedGeometry: Geometry | null = null;
+            if (isWhoCell(cell) && geometry) {
+                resizedGeometry = scaleGeometryAroundCentre(geometry, newFontSize / oldFontSize);
+            } else if (newFontSize > oldFontSize) {
+                resizedGeometry = getGeometryToFitLabel(graph, cell, newFontSize);
+            }
+            return {cell, geometry: resizedGeometry};
         });
         graph.batchUpdate(() => {
             resizedCells.forEach(({cell, geometry}) => {

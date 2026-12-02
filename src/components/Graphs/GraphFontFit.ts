@@ -33,7 +33,7 @@ function createLabelMeasurement(source: Element) {
     probe.setAttribute("aria-hidden", "true");
 
     const originals = [source, ...source.querySelectorAll("*")];
-    const fontMetrics = originals.map(element => {
+    const fontMetrics = originals.map((element) => {
         const computed = document.defaultView!.getComputedStyle(element);
         const copy = copies.get(element) as HTMLElement;
         // Copy only text-layout styles. Copying all computed CSS would also
@@ -56,9 +56,9 @@ function createLabelMeasurement(source: Element) {
         const sourceFontSize = parseFloat(computed.fontSize);
         return {
             copy,
-            lineHeight: computed.lineHeight === "normal" ? null : parseFloat(computed.lineHeight) / sourceFontSize,
-            indent: element.tagName === "UL" ? parseFloat(computed.paddingLeft) / sourceFontSize : null,
-            rightIndent: element.tagName === "UL" ? parseFloat(computed.paddingRight) / sourceFontSize : null,
+            lineHeight: (computed.lineHeight === "normal") ? null : parseFloat(computed.lineHeight) / sourceFontSize,
+            indent: (element.tagName === "UL") ? parseFloat(computed.paddingLeft) / sourceFontSize : null,
+            rightIndent: (element.tagName === "UL") ? parseFloat(computed.paddingRight) / sourceFontSize : null,
         };
     });
     // Test capacity against the full safe area, not the visible shrink-to-fit
@@ -71,7 +71,7 @@ function createLabelMeasurement(source: Element) {
             if (width <= 0 || height <= 0) return false;
             fontMetrics.forEach(({copy, lineHeight, indent, rightIndent}) => {
                 copy.style.fontSize = `${fontSize}px`;
-                copy.style.lineHeight = lineHeight === null ? "normal" : `${lineHeight * fontSize}px`;
+                copy.style.lineHeight = (lineHeight === null) ? "normal" : `${lineHeight * fontSize}px`;
                 // Preserve the existing em-based bullet indentation at the new size.
                 if (indent !== null) copy.style.paddingLeft = `${indent * fontSize}px`;
                 if (rightIndent !== null) copy.style.paddingRight = `${rightIndent * fontSize}px`;
@@ -97,16 +97,20 @@ export function createCellLabelMeasurement(graph: Graph, cell: Cell) {
 
     const text = graph.getView().getState(cell)?.text;
     const editor = graph.getPlugin<CellEditorHandler>("CellEditorHandler");
-    const source = editor?.getEditingCell() === cell
-        ? editor.textarea?.querySelector("ul") ?? editor.textarea
-        : text?.node?.querySelector("ul, .goal-label-text");
+    let labelElement: Element | null | undefined;
+    if (editor?.getEditingCell() === cell) {
+        const editingArea = editor.textarea;
+        labelElement = editingArea?.querySelector("ul") ?? editingArea;
+    } else {
+        labelElement = text?.node?.querySelector("ul, .goal-label-text");
+    }
     // Empty labels have nothing to fit. Non-rendered cells cannot be measured.
-    if (!source || !text?.bounds) return null;
+    if (!labelElement || !text?.bounds) return null;
 
     // Text bounds are in view coordinates. Remove graph zoom before measuring.
     const width = text.bounds.width / text.scale;
     const height = text.bounds.height / text.scale;
-    const measurement = createLabelMeasurement(source);
+    const measurement = createLabelMeasurement(labelElement);
     return {
         fits(bounds: {width: number; height: number}, fontSize: number) {
             return measurement.fits(
@@ -128,7 +132,7 @@ export function getGeometryToFitLabel(graph: Graph, cell: Cell, fontSize: number
     const measurement = createCellLabelMeasurement(graph, cell);
     if (!measurement) return null;
     try {
-        const factor = findFittingScale(scale => measurement.fits({
+        const factor = findFittingScale((scale) => measurement.fits({
             width: geometry.width * scale, height: geometry.height * scale,
         }, fontSize), Math.max(geometry.width, geometry.height));
         if (factor === 1) return null;

@@ -4,9 +4,10 @@ export const FONT_SIZE_LIMITS = {min: 8, max: 40} as const;
 
 // Quote punctuation-bearing fields; unquoted legacy lists remain supported.
 // Keep empty fields so edit validation can reject missing goal names.
-export const convertListToEditingValue = (items: string[], separator = ","): string => items
-    .map(item => /[",]/.test(item) ? `"${item.replace(/"/g, '""')}"` : item)
-    .join(separator);
+export const convertListToEditingValue = (items: string[], separator = ","): string => (
+    items.map((item) => (/[",]/.test(item)) ? `"${item.replace(/"/g, '""')}"` : item)
+        .join(separator)
+);
 
 export const convertEditingValueToList = (value: string): string[] => {
     const items: string[] = [];
@@ -31,13 +32,15 @@ export const convertEditingValueToList = (value: string): string[] => {
     return items;
 };
 
-export const normaliseLabelText = (text: string): string => text.replace(/\r\n?/g, "\n").replace(/\0/g, "\uFFFD");
+export const normaliseLabelText = (text: string): string => (
+    text.replace(/\r\n?/g, "\n").replace(/\0/g, "\uFFFD")
+);
 
 export const normaliseListLabelItems = (items: string[]): string[] => (
     // Match HTML parsing before measuring model text against rendered labels.
     // This affects presentation only; the stored editing value stays untouched.
-    items.map(item => normaliseLabelText(item).trim())
-        .filter(item => item.length > 0)
+    items.map((item) => normaliseLabelText(item).trim())
+        .filter((item) => item.length > 0)
 );
 
 // The contenteditable buffer contains unsaved input that is not yet in graph
@@ -47,7 +50,7 @@ export const normaliseListLabelItems = (items: string[]): string[] => (
 export const readListEditorValue = (editor: HTMLElement): string | null => {
     const items = Array.from(editor.querySelectorAll("li"));
     if (items.length > 0) {
-        return convertListToEditingValue(items.map(item => item.textContent?.trim() ?? ""));
+        return convertListToEditingValue(items.map((item) => item.textContent?.trim() ?? ""));
     } else {
         return null;
     }
@@ -65,11 +68,15 @@ export const getListLabelArea = (shape: string) => (
 );
 
 // The slanted ends of a Do shape are not available for text.
-export const getInternalLabelArea = (shape: string) => shape === "parallelogramShape"
-    ? {x: 0.14, y: 0.06, width: 0.72, height: 0.88}
-    : getListLabelArea(shape);
+export const getInternalLabelArea = (shape: string) => (
+    (shape === "parallelogramShape")
+        ? {x: 0.14, y: 0.06, width: 0.72, height: 0.88}
+        : getListLabelArea(shape)
+);
 
-export const isDoCell = (cell: Pick<Cell, "getStyle">) => cell.getStyle().shape === "parallelogramShape";
+export const isDoCell = (cell: Pick<Cell, "getStyle">) => (
+    cell.getStyle().shape === "parallelogramShape"
+);
 export const isWhoCell = (cell: Pick<Cell, "getStyle">) => (
     cell.getStyle().shape === "personShape" || cell.getStyle().shape === "crowdShape"
 );

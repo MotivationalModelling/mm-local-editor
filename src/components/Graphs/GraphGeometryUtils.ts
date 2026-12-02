@@ -26,8 +26,8 @@ export const captureGoalLayouts = (graph: Graph) => {
     const functionalLayout: GoalLayout = {};
     const nonFunctionalLayout: GoalLayout = {};
     for (const [id, {x, y, width, height, fontSize}] of captureGoalGeometry(graph)) {
-        const layout = isFunctionCellId(id) ? functionalLayout : nonFunctionalLayout;
-        layout[id] = {x, y, width, height, ...(fontSize !== undefined ? {fontSize} : {})};
+        const layout = (isFunctionCellId(id)) ? functionalLayout : nonFunctionalLayout;
+        layout[id] = {x, y, width, height, ...((fontSize !== undefined) ? {fontSize} : {})};
     }
     return {functionalLayout, nonFunctionalLayout};
 };
@@ -47,7 +47,7 @@ const applyCellLayout = (graph: Graph, cell: Cell, layout: GoalLayout[string]) =
 // Reopening a model uses its saved membership IDs; leave new groups to automatic layout.
 // Stored coordinates are graph units, independent of viewport zoom.
 export const applyGoalLayout = (graph: Graph, layout: GoalLayout) => {
-    graph.getChildVertices(graph.getDefaultParent()).forEach(cell => {
+    graph.getChildVertices(graph.getDefaultParent()).forEach((cell) => {
         const id = cell.getId();
         if (!hasCellId(id)) return;
         const saved = layout[id];
@@ -69,7 +69,7 @@ export interface GoalGeometrySnapshot {
 export const captureGoalGeometry = (graph: Graph) => {
     const snapshots = new Map<string, GoalGeometrySnapshot>();
 
-    graph.getChildVertices(graph.getDefaultParent()).forEach(cell => {
+    graph.getChildVertices(graph.getDefaultParent()).forEach((cell) => {
         const geometry = cell.getGeometry();
 
         if ((isNonFunctionCell(cell) || isFunctionCell(cell)) && geometry) {
@@ -100,11 +100,14 @@ export const restoreGoalGeometry = (
     const snapshotsByGroup = new Map(Array.from(snapshots, ([id, snapshot]) => [
         snapshot.groupKey ?? id, {id, snapshot},
     ]));
-    const matchedCells = graph.getChildVertices(graph.getDefaultParent()).flatMap(cell => {
+    const matchedCells = graph.getChildVertices(graph.getDefaultParent()).flatMap((cell) => {
         const id = cell.getId();
-        if (!hasCellId(id)) return [];
-        const previous = snapshotsByGroup.get(nonFunctionalGroupKeys.get(cell) ?? id);
-        return previous ? [{cell, id, previous}] : [];
+        if (hasCellId(id)) {
+            const previous = snapshotsByGroup.get(nonFunctionalGroupKeys.get(cell) ?? id);
+            return (previous) ? [{cell, id, previous}] : [];
+        } else {
+            return [];
+        }
     });
     const changedCells = matchedCells.filter(({cell, id, previous}) => (
         id !== previous.id || editedCellIds.has(id) || previous.snapshot.value !== String(cell.getValue() ?? "")
